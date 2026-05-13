@@ -43,7 +43,7 @@ It recommended option 3 for this scale. Matched my own instinct so I went deeper
 > "For a basic Go microservice what stages should the reusable workflow run, in what order, and why? Keep it minimal, this is a take-home not a prod rollout."
 
 | Order | Stage | Tool | Reason |
-| - | - | - | - |
+| --- | --- | --- | --- |
 | 1 | Lint | `golangci-lint` | Style and static errors fail fastest |
 | 2 | Test | `go test ./...` | Catch regressions before build |
 | 3 | Build | `go build ./...` | Confirm the module compiles cleanly |
@@ -103,18 +103,22 @@ Easy to start with, hard to keep consistent across 3 teams.
 
 ```mermaid
 flowchart LR
-  PR1[PR\nsvc-inventory] --> C1[caller ci.yml]
-  PR2[PR\nsvc-orders] --> C2[caller ci.yml]
-  PR3[PR\nsvc-pricing] --> C3[caller ci.yml]
-  PR4[PR\nsvc-reporting] --> C4[caller ci.yml]
-  PR5[PR\nsvc-notifications] --> C5[caller ci.yml]
+  PR1["PR: svc-inventory"] --> C1[caller ci.yml]
+  PR2["PR: svc-orders"] --> C2[caller ci.yml]
+  PR3["PR: svc-pricing"] --> C3[caller ci.yml]
+  PR4["PR: svc-reporting"] --> C4[caller ci.yml]
+  PR5["PR: svc-notifications"] --> C5[caller ci.yml]
 
-  C1 & C2 & C3 & C4 & C5 --> RW[apple-workflows/go-ci.yml@main\nworkflow_call, input: service-name]
+  C1 --> RW["apple-workflows go-ci.yml on main, workflow_call, service-name input"]
+  C2 --> RW
+  C3 --> RW
+  C4 --> RW
+  C5 --> RW
 
   RW --> Lint[golangci-lint]
-  Lint --> Test[go test ./...]
-  Test --> Build[go build ./...]
-  Build --> Docker[docker build -t service-name:ci .]
+  Lint --> Test["go test ./..."]
+  Test --> Build["go build ./..."]
+  Build --> Docker["docker build -t service-name:ci ."]
 ```
 
 Single source of truth. Changing the pipeline for all 5 services is one PR in [apple-workflows](https://github.com/RobbyPrograms/apple-workflows). Each service repo's `ci.yml` is ~13 lines and almost never gets touched.
@@ -122,7 +126,7 @@ Single source of truth. Changing the pipeline for all 5 services is one PR in [a
 ## Compare and contrast
 
 | Thing | What the LLM suggested first | What I actually shipped | Why |
-| - | - | - | - |
+| --- | --- | --- | --- |
 | Where the pipeline lives | Full `ci.yml` per repo with inline steps | One reusable workflow in [apple-workflows](https://github.com/RobbyPrograms/apple-workflows), called by each service | 5 repos x 3 teams = drift risk. Centralizing is the whole point of the exercise |
 | Caller file size | 50-80 lines per repo | 13 lines per repo | Less surface area, cleaner code |
 | Trigger | `push` + `pull_request` | `pull_request` to `main` only, explicit `types` | No deploy step here, doubling triggers wastes minutes |
