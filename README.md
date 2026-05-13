@@ -138,10 +138,13 @@ Single source of truth. Changing the pipeline for all 5 services is one PR in [a
 
 A few things it got wrong, in roughly the order they came up:
 
-**1. Trigger redundancy.**
+**1. Workflow file locations.**
+The LLM never stressed this hard enough up front: GitHub only loads workflows from **`<repo-root>/.github/workflows/*.yml`**. I duplicated `ci.yml` into other folders in the tree trying to "make it trigger more reliably" and none of those fired because they were not under the repo root `.github` folder. The fix was to delete the dupes and keep a single file at `<repo-root>/.github/workflows/ci.yml`.
+
+**2. Trigger redundancy.**
 First answer was both `push` and `pull_request`. For a take-home with no deploy step that just doubles CI minutes for no extra signal. Cut it to `pull_request` only.
 
-**2. Branch protection - the big one.**
+**3. Branch protection - the big one.**
 This was the most important miss. The LLM told me to add the PR trigger:
 
 ```yaml
@@ -157,7 +160,7 @@ I caught this myself and went into each of the 5 service repos and turned on, un
 
 - Require a pull request before merging (no direct pushes to `main`)
 - Require status checks to pass before merging, with the `CI` job marked as required
-- Require at least 1 reviewer approval (0 Since I was the one approving the PRs)
+- Require at least 1 reviewer approval (solo take-home so I was approving my own PRs, but the rule was still turned on in each repo)
 - Do not allow bypassing the above, including for admins
 
 This is the piece that makes the PR trigger actually mean something. Without it the rest of the pipeline is honor-system.
